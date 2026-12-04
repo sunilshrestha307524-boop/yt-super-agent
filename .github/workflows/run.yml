@@ -1,0 +1,38 @@
+name: Super Agent Run
+
+on:
+  schedule:
+    - cron: '0 2 * * *'   # नेपाल टाइम बिहान ७:४५
+    - cron: '45 7 * * *'  # नेपाल टाइम दिउँसो १:३०
+    - cron: '0 * * * *'   # हरेक १-१ घण्टामा भ्युज चेक र बुस्ट
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Mode (upload or check)'
+        required: true
+        default: 'upload'
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install FFmpeg & Libraries
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install -r requirements.txt
+      - name: Run Super Agent
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          YOUTUBE_TOKEN: ${{ secrets.YOUTUBE_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_IDS: ${{ secrets.TELEGRAM_CHAT_IDS }}
+        run: |
+          if [ "${{ github.event.inputs.mode }}" == "upload" ] || [ "$(date -u +%H)" == "02" ] || [ "$(date -u +%H)" == "07" ]; then
+            python agent.py upload
+          else
+            python agent.py check
+          fi
